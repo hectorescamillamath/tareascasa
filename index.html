@@ -38,7 +38,7 @@
   header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
   header.top h1{font-size:1.25rem;margin:0}
   header.top .fecha{color:var(--muted);font-size:.9rem}
-  .salir{color:var(--muted);font-size:.85rem;text-decoration:underline}
+  .salir{white-space:nowrap;color:var(--muted);font-size:.85rem;text-decoration:underline}
 
   /* Pestañas */
   nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
@@ -171,7 +171,7 @@
     <header class="top">
       <div>
         <h1 id="titulo-familia">Familia</h1>
-        <div class="fecha" id="fecha-hoy"></div>
+        <div class="fecha"><span id="fecha-hoy"></span> <span id="red"></span></div>
       </div>
       <button class="salir" id="btn-salir">Cambiar familia</button>
     </header>
@@ -189,12 +189,14 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="config.js"></script>
+<script src="nucleo.js"></script>
 <script>
 /* =========================================================
-   Casa en Equipo — prototipo
-   - Cada familia tiene un código: familias/<codigo>.json
-   - Los avances se guardan en este navegador (localStorage),
-     separados por código de familia.
+   Casa en Equipo
+   - Familia "demo": datos de familias/demo.json, avances en este navegador.
+   - Las demás familias: datos en línea (Google Apps Script, ver config.js),
+     con copia en este navegador para seguir funcionando sin conexión.
    ========================================================= */
 
 const DEMO = {"nombre":"Familia Demo","pinPadres":"1234","ninos":[{"id":"sofi","nombre":"Sofi","avatar":"🦊","color":"#f97316"},{"id":"tomas","nombre":"Tomás","avatar":"🐢","color":"#0ea5e9"}],"tareas":[{"id":"cama","nombre":"Tender la cama","icono":"🛏️","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"dientes-m","nombre":"Cepillarse los dientes","icono":"🪥","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"maleta","nombre":"Alistar la maleta","icono":"🎒","momento":"manana","estrellas":2,"ninos":["sofi"]},{"id":"tareas","nombre":"Hacer las tareas del colegio","icono":"📚","momento":"tarde","estrellas":3,"ninos":["sofi","tomas"]},{"id":"juguetes","nombre":"Recoger los juguetes","icono":"🧸","momento":"tarde","estrellas":2,"ninos":["tomas"]},{"id":"mesa","nombre":"Poner la mesa","icono":"🍽️","momento":"noche","estrellas":2,"ninos":["sofi","tomas"]},{"id":"pijama","nombre":"Ponerse la pijama","icono":"🌙","momento":"noche","estrellas":1,"ninos":["tomas"]},{"id":"dientes-n","nombre":"Cepillarse antes de dormir","icono":"🪥","momento":"noche","estrellas":1,"ninos":["sofi","tomas"]}],"premios":[{"id":"peli","nombre":"Elegir la película del viernes","icono":"🎬","costo":15},{"id":"cena","nombre":"Elegir la cena","icono":"🍕","costo":20},{"id":"juego","nombre":"Noche de juegos de mesa","icono":"🎲","costo":25},{"id":"parque","nombre":"Salida al parque con papá o mamá","icono":"🛝","costo":40}],"mision":{"minutos":10,"trabajos":["Recoger la sala","Llevar ropa al cesto","Limpiar la mesa","Ordenar zapatos"]},"eventos":[{"fecha":"2027-01-15","titulo":"Cumpleaños de la abuela","icono":"🎂"},{"fecha":"2027-01-25","titulo":"Regreso al colegio","icono":"🏫"}],"menu":{"lunes":"Arroz con pollo","martes":"Arepas con queso","miercoles":"Pasta con verduras","jueves":"Sopa de lentejas","viernes":"Pizza casera","sabado":"Hamburguesas","domingo":"Sancocho"}};
@@ -216,7 +218,6 @@ const ETAPAS = [
   {min:100, ser:"🌳", nombre:"Árbol"},
   {min:160, ser:"🌸", nombre:"Árbol en flor"}
 ];
-const BONO_MISION = 2;
 
 /* ---------- Utilidades ---------- */
 const $ = s => document.querySelector(s);
@@ -238,20 +239,64 @@ let tab = "hoy";
 let ninoSel = null;
 let papasAbierto = false;
 
-/* ---------- Estado ---------- */
-function estadoNuevo(){
-  return { config:null, registro:{}, gastadas:{}, canjes:[], bonos:{}, compras:[], mision:null };
-}
-function cfg(){ return est.config || base; }
-function guardar(){ almacen.guardar("casa:"+codigo, est); }
-function editarConfig(){ if(!est.config) est.config = JSON.parse(JSON.stringify(base)); return est.config; }
+/* ---------- Estado y sincronización ---------- */
+const copia = x => JSON.parse(JSON.stringify(x));
+let enLinea = false, servidor = null, cola = [], pinActual = null, borrador = null, sincronizando = false, enVuelo = 0, sondeo = null;
 
-function ganadas(ninoId){
-  let total = 0;
-  for(const dia in est.registro){ const r = est.registro[dia][ninoId]; if(r) for(const t in r) total += r[t]; }
-  return total + (est.bonos[ninoId] || 0);
+function cfg(){ return est.config || base; }
+function guardarLocal(){ almacen.guardar("casa:"+codigo, enLinea ? {servidor, cola} : est); }
+function editarConfig(){ borrador = copia(cfg()); return borrador; }
+function guardarConfig(){ hacer({k:"config", config:borrador}); }
+function recalcular(){ est = copia(servidor); cola.forEach(op => aplicar(est, op)); }
+
+/* Toda acción pasa por aquí: se ve de inmediato y, en línea, queda en cola hasta que Google la confirme. */
+function hacer(op){
+  if(!enLinea){
+    const propia = est.config; est.config = copia(cfg());
+    aplicar(est, op);
+    if(!propia && !["config","menu","restaura"].includes(op.k)) est.config = null;
+    return guardarLocal();
+  }
+  op = Object.assign(copia(op), {id: uid()+uid()});
+  if(CON_PIN.includes(op.k)) op.pin = pinActual;
+  if(op.k==="config") cola = cola.filter((o,i) => i < enVuelo || o.k!=="config");
+  cola.push(op); aplicar(est, op); guardarLocal(); sincronizar();
 }
-function saldo(ninoId){ return ganadas(ninoId) - (est.gastadas[ninoId] || 0); }
+async function llamar(datos){
+  const corta = new AbortController(), t = setTimeout(() => corta.abort(), 30000);
+  try{
+    // text/plain evita la consulta previa (CORS) que Apps Script no admite
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(datos), signal:corta.signal});
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+function verRed(mal){
+  $("#red").textContent = !enLinea ? "" : mal ? `· ⚠️ ${mal}${cola.length?` (${cola.length} por enviar)`:""}` : cola.length ? "· Guardando…" : "· ☁️ Al día";
+}
+async function sincronizar(){
+  if(!enLinea || sincronizando) return;
+  sincronizando = true; const c = codigo; let error = "", rechazadas = 0;
+  try{
+    do{
+      const envio = cola.slice(0,50); enVuelo = envio.length; if(enVuelo) verRed();
+      const r = await llamar({codigo:c, ops:envio});
+      if(codigo!==c || !enLinea) return;
+      if(!r.ok){ error = {codigo:"El código cambió", espera:"Demasiados intentos, espera 10 minutos"}[r.error] || "Error al guardar"; break; }
+      cola = cola.slice(envio.length); enVuelo = 0; rechazadas += r.rechazadas||0;
+      const antes = JSON.stringify(est); servidor = r.estado; recalcular(); guardarLocal();
+      const a = document.activeElement, escribiendo = a && $("#vista").contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName);
+      if(JSON.stringify(est)!==antes && !escribiendo) pintar();
+    }while(cola.length);
+  }catch(e){ error = "Sin conexión"; }
+  finally{ enVuelo = 0; sincronizando = false; }
+  verRed(error);
+  if(rechazadas) avisar("Un cambio no se guardó: el PIN no es válido.");
+}
+document.addEventListener("visibilitychange", () => { if(!document.hidden) sincronizar(); });
+window.addEventListener("online", sincronizar);
+
+function ganadas(ninoId){ return ganadasDe(est, ninoId); }
+function saldo(ninoId){ return saldoDe(est, ninoId); }
 function hechasHoy(ninoId){ return (est.registro[hoyISO()] || {})[ninoId] || {}; }
 function tareasDe(ninoId){ return cfg().tareas.filter(t => !t.ninos || t.ninos.length===0 || t.ninos.includes(ninoId)); }
 function nino(id){ return cfg().ninos.find(n => n.id===id); }
@@ -260,27 +305,43 @@ function nino(id){ return cfg().ninos.find(n => n.id===id); }
 async function cargarFamilia(c){
   c = limpiaCodigo(c);
   if(!c) throw new Error("Escribe un código.");
-  let datos = null;
-  try{
-    const r = await fetch("familias/"+encodeURIComponent(c)+".json", {cache:"no-store"});
-    if(r.ok) datos = await r.json();
-  }catch(e){ /* sin red o abierto como archivo local */ }
-  if(!datos && c==="demo") datos = DEMO;
-  if(!datos) throw new Error("No encontramos ese código. Revísalo con quien te lo dio.");
-  codigo = c; base = datos;
-  est = Object.assign(estadoNuevo(), almacen.leer("casa:"+c) || {});
+  const previo = almacen.leer("casa:"+c) || {};
+  let datos = null, remoto = null;
+  const linea = c!=="demo";
+  if(linea){
+    if(!API_URL) throw new Error("La conexión con Google aún no está configurada.");
+    remoto = previo.servidor ? {estado:previo.servidor} : null; // con copia local entra al instante y luego sincroniza
+    if(!remoto){
+      let r; try{ r = await llamar({codigo:c}); }catch(e){ throw new Error("No hay conexión. Inténtalo de nuevo."); }
+      if(!r.ok) throw new Error(r.error==="codigo" ? "No encontramos ese código." : r.error==="espera" ? "Demasiados intentos. Espera 10 minutos." : "Google respondió con un error. Inténtalo de nuevo.");
+      remoto = r;
+    }
+  } else {
+    try{ const r = await fetch("familias/demo.json", {cache:"no-store"}); if(r.ok) datos = await r.json(); }catch(e){ /* abierto como archivo local */ }
+    datos = datos || DEMO;
+  }
+  codigo = c; enLinea = linea; pinActual = null; papasAbierto = false; clearInterval(sondeo);
+  if(enLinea){
+    base = null; servidor = remoto.estado; cola = previo.cola || []; recalcular(); guardarLocal();
+    sondeo = setInterval(() => { if(!document.hidden) sincronizar(); }, 30000);
+  } else {
+    base = datos; est = Object.assign(estadoNuevo(), previo);
+    est.compras.forEach(x => { x.id = x.id || "c"+uid(); });
+  }
   ninoSel = cfg().ninos[0]?.id || null;
   almacen.guardar("casa:ultimo", c);
 }
 
 async function entrar(c){
+  const b = $("#form-acceso button"); b.disabled = true; b.textContent = "Entrando…";
   $("#error-acceso").textContent = "";
   try{
     await cargarFamilia(c);
     const u = new URL(location.href); u.searchParams.set("f", codigo); history.replaceState(null,"",u);
     $("#acceso").classList.add("hidden"); $("#app").classList.remove("hidden");
-    pintar();
+    pintar(); verRed(); sincronizar();
   }catch(e){ $("#error-acceso").textContent = e.message; }
+  b.disabled = false; b.textContent = "Entrar";
 }
 
 $("#form-acceso").addEventListener("submit", e => { e.preventDefault(); entrar($("#codigo").value); });
@@ -288,7 +349,7 @@ $("#btn-salir").addEventListener("click", () => {
   almacen.borrar("casa:ultimo");
   const u = new URL(location.href); u.searchParams.delete("f"); history.replaceState(null,"",u);
   $("#app").classList.add("hidden"); $("#acceso").classList.remove("hidden"); $("#codigo").value="";
-  papasAbierto = false;
+  papasAbierto = false; pinActual = null; enLinea = false; clearInterval(sondeo); clearInterval(reloj);
 });
 $("#tabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]"); if(!b) return;
@@ -417,7 +478,7 @@ function vistaCasa(){
   }).join("");
   const hoyDia = DIAS[new Date().getDay()];
   const menu = ORDEN_SEMANA.map(d => `<div class="dia ${d===hoyDia?"hoy":""}"><b>${DIAS_NOMBRE[d]}</b><input data-menu="${d}" value="${esc((c.menu||{})[d]||"")}" placeholder="¿Qué cenamos?"></div>`).join("");
-  const compras = est.compras.map((x,k) => `<div class="compra ${x.ok?"ok":""}"><input type="checkbox" data-compra="${k}" ${x.ok?"checked":""}><span>${esc(x.txt)}</span><button class="x" data-borrar-compra="${k}" aria-label="Quitar">✕</button></div>`).join("");
+  const compras = est.compras.map(x => `<div class="compra ${x.ok?"ok":""}"><input type="checkbox" data-compra="${esc(x.id)}" ${x.ok?"checked":""}><span>${esc(x.txt)}</span><button class="x" data-borrar-compra="${esc(x.id)}" aria-label="Quitar">✕</button></div>`).join("");
   return `<div class="grid dos">
     <div><h2>📅 Lo que viene</h2><div class="card">${ev || `<p class="vacio">Sin eventos. Agrégalos en Papás.</p>`}</div></div>
     <div><h2>🍲 Menú de la semana</h2><div class="card">${menu}</div></div>
@@ -433,12 +494,12 @@ function vistaCasa(){
 function vistaPapas(){
   if(!papasAbierto) return `<div class="card" style="max-width:360px;margin:20px auto;text-align:center">
       <div class="logo">🔒</div><h2>Zona de papás</h2><p class="animo">Escribe el PIN para editar.</p>
-      <form id="form-pin"><input class="campo" id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN"><button class="btn full">Abrir</button></form>
+      <form id="form-pin"><input class="campo" id="pin" type="password" autocomplete="off" autocapitalize="none" placeholder="PIN" aria-label="PIN"><button class="btn full">Abrir</button></form>
       <div class="error" id="error-pin"></div></div>`;
   const c = cfg();
   const opNinos = t => c.ninos.map(n => `<label><input type="checkbox" data-t-nino="${esc(t.id)}" value="${esc(n.id)}" ${(!t.ninos||!t.ninos.length||t.ninos.includes(n.id))?"checked":""}>${esc(n.avatar)}</label>`).join("");
   return `
-  <div class="nota">Los cambios se guardan solo en este dispositivo. Para que queden en todos, usa «Descargar configuración» y súbela al repositorio como <code>familias/${esc(codigo)}.json</code>.</div>
+  ${enLinea ? `<div class="nota">Los cambios se guardan en línea y aparecen en todos los dispositivos de la familia. El código y el PIN se cambian en la hoja de Google, pestaña «Familias».</div>` : `<div class="nota">Los cambios se guardan solo en este dispositivo. Para que queden en todos, usa «Descargar configuración» y súbela al repositorio como <code>familias/${esc(codigo)}.json</code>.</div>`}
 
   <h2>👧 Niños</h2>
   <div class="card scroll-x"><table class="tabla"><tr><th class="ico">Ícono</th><th>Nombre</th><th>Color</th><th></th></tr>
@@ -480,7 +541,7 @@ function vistaPapas(){
     <button class="btn sec" data-accion="descargar-todo">Copia completa (con avances)</button>
     <label class="btn sec">Restaurar copia<input type="file" accept="application/json" id="restaurar" class="hidden"></label>
     <button class="btn peligro" data-accion="reiniciar-hoy">Desmarcar hoy</button>
-    <button class="btn peligro" data-accion="volver-base">Volver a la configuración original</button>
+    ${enLinea ? "" : `<button class="btn peligro" data-accion="volver-base">Volver a la configuración original</button>`}
     <button class="btn sec" data-accion="cerrar">Cerrar zona de papás</button>
   </div>`;
 }
@@ -495,29 +556,38 @@ function enlazar(){
   if(tab==="mision") tic();
 
   // Casa
-  v.querySelectorAll("[data-menu]").forEach(i => i.onchange = () => { const c = editarConfig(); c.menu = c.menu||{}; c.menu[i.dataset.menu] = i.value.trim(); guardar(); });
-  const fc = $("#form-compra"); if(fc) fc.onsubmit = e => { e.preventDefault(); const t = $("#nueva-compra").value.trim(); if(t){ est.compras.push({txt:t, ok:false}); guardar(); pintar(); $("#nueva-compra")?.focus(); } };
-  v.querySelectorAll("[data-compra]").forEach(i => i.onchange = () => { est.compras[+i.dataset.compra].ok = i.checked; guardar(); pintar(); });
-  v.querySelectorAll("[data-borrar-compra]").forEach(b => b.onclick = () => { est.compras.splice(+b.dataset.borrarCompra,1); guardar(); pintar(); });
-  const lc = v.querySelector("[data-limpiar-compras]"); if(lc) lc.onclick = () => { est.compras = est.compras.filter(x => !x.ok); guardar(); pintar(); };
+  v.querySelectorAll("[data-menu]").forEach(i => i.onchange = () => hacer({k:"menu", dia:i.dataset.menu, txt:i.value.trim()}));
+  const fc = $("#form-compra"); if(fc) fc.onsubmit = e => { e.preventDefault(); const t = $("#nueva-compra").value.trim(); if(t){ hacer({k:"compraMas", c:"c"+uid(), txt:t}); pintar(); $("#nueva-compra")?.focus(); } };
+  v.querySelectorAll("[data-compra]").forEach(i => i.onchange = () => { hacer({k:"compraOk", c:i.dataset.compra, v:i.checked}); pintar(); });
+  v.querySelectorAll("[data-borrar-compra]").forEach(b => b.onclick = () => { hacer({k:"compraMenos", cs:[b.dataset.borrarCompra]}); pintar(); });
+  const lc = v.querySelector("[data-limpiar-compras]"); if(lc) lc.onclick = () => { hacer({k:"compraMenos", cs:est.compras.filter(x => x.ok).map(x => x.id)}); pintar(); };
 
   // Papás
   const fp = $("#form-pin");
-  if(fp) fp.onsubmit = e => { e.preventDefault(); if($("#pin").value === String(cfg().pinPadres||"")){ papasAbierto = true; pintar(); } else $("#error-pin").textContent = "PIN incorrecto."; };
+  if(fp) fp.onsubmit = async e => {
+    e.preventDefault(); const p = $("#pin").value.trim(), err = $("#error-pin"); let falla = "";
+    if(enLinea){
+      err.textContent = "Comprobando…";
+      try{ const r = await llamar({codigo, accion:"pin", pin:p}); if(!r.ok) falla = r.error==="espera" ? "Demasiados intentos. Espera 10 minutos." : "PIN incorrecto."; }
+      catch(x){ falla = "Se necesita conexión para abrir esta zona."; }
+    } else if(p !== String(cfg().pinPadres||"")) falla = "PIN incorrecto.";
+    if(falla){ err.textContent = falla; return; }
+    pinActual = p; papasAbierto = true; if(tab==="papas") pintar();
+  };
   if(!papasAbierto) return;
-  const set = (lista, id, campo, val) => { const x = lista.find(o => o.id===id); if(x){ x[campo] = val; guardar(); } };
+  const set = (lista, id, campo, val) => { const x = lista.find(o => o.id===id); if(x){ x[campo] = val; guardarConfig(); } };
   v.querySelectorAll("[data-n]").forEach(i => i.onchange = () => { set(editarConfig().ninos, i.dataset.n, i.dataset.campo, i.value); pintar(); });
   v.querySelectorAll("[data-t]").forEach(i => i.onchange = () => set(editarConfig().tareas, i.dataset.t, i.dataset.campo, i.dataset.campo==="estrellas" ? Math.max(1, +i.value||1) : i.value));
   v.querySelectorAll("[data-p]").forEach(i => i.onchange = () => set(editarConfig().premios, i.dataset.p, i.dataset.campo, i.dataset.campo==="costo" ? Math.max(1, +i.value||1) : i.value));
-  v.querySelectorAll("[data-e]").forEach(i => i.onchange = () => { const c = editarConfig(); c.eventos[+i.dataset.e][i.dataset.campo] = i.value; guardar(); });
+  v.querySelectorAll("[data-e]").forEach(i => i.onchange = () => { const c = editarConfig(); c.eventos[+i.dataset.e][i.dataset.campo] = i.value; guardarConfig(); });
   v.querySelectorAll("[data-t-nino]").forEach(i => i.onchange = () => {
     const c = editarConfig(), t = c.tareas.find(x => x.id===i.dataset.tNino); if(!t) return;
-    t.ninos = [...v.querySelectorAll(`[data-t-nino="${CSS.escape(t.id)}"]:checked`)].map(x => x.value); guardar();
+    t.ninos = [...v.querySelectorAll(`[data-t-nino="${CSS.escape(t.id)}"]:checked`)].map(x => x.value); guardarConfig();
   });
-  v.querySelectorAll("[data-quitar-nino]").forEach(b => b.onclick = () => confirmar("¿Quitar a este niño? Sus estrellas se conservan si lo vuelves a agregar con el mismo nombre interno.", () => { const c = editarConfig(); c.ninos = c.ninos.filter(n => n.id!==b.dataset.quitarNino); guardar(); pintar(); }));
-  v.querySelectorAll("[data-quitar-tarea]").forEach(b => b.onclick = () => { const c = editarConfig(); c.tareas = c.tareas.filter(t => t.id!==b.dataset.quitarTarea); guardar(); pintar(); });
-  v.querySelectorAll("[data-quitar-premio]").forEach(b => b.onclick = () => { const c = editarConfig(); c.premios = c.premios.filter(p => p.id!==b.dataset.quitarPremio); guardar(); pintar(); });
-  v.querySelectorAll("[data-quitar-evento]").forEach(b => b.onclick = () => { const c = editarConfig(); c.eventos.splice(+b.dataset.quitarEvento,1); guardar(); pintar(); });
+  v.querySelectorAll("[data-quitar-nino]").forEach(b => b.onclick = () => confirmar("¿Quitar a este niño? Sus estrellas se conservan si lo vuelves a agregar con el mismo nombre interno.", () => { const c = editarConfig(); c.ninos = c.ninos.filter(n => n.id!==b.dataset.quitarNino); guardarConfig(); pintar(); }));
+  v.querySelectorAll("[data-quitar-tarea]").forEach(b => b.onclick = () => { const c = editarConfig(); c.tareas = c.tareas.filter(t => t.id!==b.dataset.quitarTarea); guardarConfig(); pintar(); });
+  v.querySelectorAll("[data-quitar-premio]").forEach(b => b.onclick = () => { const c = editarConfig(); c.premios = c.premios.filter(p => p.id!==b.dataset.quitarPremio); guardarConfig(); pintar(); });
+  v.querySelectorAll("[data-quitar-evento]").forEach(b => b.onclick = () => { const c = editarConfig(); c.eventos.splice(+b.dataset.quitarEvento,1); guardarConfig(); pintar(); });
   v.querySelectorAll("[data-agregar]").forEach(b => b.onclick = () => {
     const c = editarConfig(), k = b.dataset.agregar;
     const colores = ["#f97316","#0ea5e9","#22c55e","#e11d48","#a855f7","#eab308"];
@@ -525,22 +595,22 @@ function enlazar(){
     if(k==="tarea") c.tareas.push({id:"t"+uid(), nombre:"Nueva tarea", icono:"⭐", momento:"tarde", estrellas:1, ninos:[]});
     if(k==="premio") c.premios.push({id:"p"+uid(), nombre:"Nuevo premio", icono:"🎁", costo:10});
     if(k==="evento"){ c.eventos = c.eventos||[]; c.eventos.push({fecha:hoyISO(), titulo:"Nuevo evento", icono:"📌"}); }
-    guardar(); pintar();
+    guardarConfig(); pintar();
   });
-  const mm = $("#mision-min"); if(mm) mm.onchange = () => { const c = editarConfig(); c.mision = c.mision||{trabajos:[]}; c.mision.minutos = Math.min(60, Math.max(1, +mm.value||10)); guardar(); };
-  const mt = $("#mision-trab"); if(mt) mt.onchange = () => { const c = editarConfig(); c.mision = c.mision||{minutos:10}; c.mision.trabajos = mt.value.split("\n").map(s => s.trim()).filter(Boolean); guardar(); };
-  v.querySelectorAll("[data-ajuste]").forEach(b => b.onclick = () => { const id = b.dataset.ajuste; est.bonos[id] = (est.bonos[id]||0) + (+b.dataset.v); guardar(); pintar(); });
+  const mm = $("#mision-min"); if(mm) mm.onchange = () => { const c = editarConfig(); c.mision = c.mision||{trabajos:[]}; c.mision.minutos = Math.min(60, Math.max(1, +mm.value||10)); guardarConfig(); };
+  const mt = $("#mision-trab"); if(mt) mt.onchange = () => { const c = editarConfig(); c.mision = c.mision||{minutos:10}; c.mision.trabajos = mt.value.split("\n").map(s => s.trim()).filter(Boolean); guardarConfig(); };
+  v.querySelectorAll("[data-ajuste]").forEach(b => b.onclick = () => { const id = b.dataset.ajuste; hacer({k:"bono", n:id, v:+b.dataset.v}); pintar(); });
   v.querySelectorAll("[data-accion]").forEach(b => b.onclick = () => accion(b.dataset.accion));
   const rs = $("#restaurar"); if(rs) rs.onchange = () => restaurar(rs.files[0]);
 }
 
 function marcar(tareaId, ev){
   const t = cfg().tareas.find(x => x.id===tareaId); if(!t) return;
-  const d = hoyISO(); est.registro[d] = est.registro[d] || {}; const r = est.registro[d][ninoSel] = est.registro[d][ninoSel] || {};
+  const d = hoyISO(), hecha = hechasHoy(ninoSel)[tareaId]!==undefined;
   const antes = etapa(ganadas(ninoSel));
-  if(r[tareaId]!==undefined){ delete r[tareaId]; }
-  else {
-    r[tareaId] = t.estrellas;
+  hacer({k:"marca", d, n:ninoSel, t:tareaId, v:!hecha});
+  if(!hecha){
+    const r = hechasHoy(ninoSel);
     estrellaVuela(ev);
     const ts = tareasDe(ninoSel);
     if(ts.every(x => r[x.id]!==undefined)) avisar(`🎉 ¡${nino(ninoSel).nombre} completó todo hoy!`);
@@ -548,29 +618,24 @@ function marcar(tareaId, ev){
     const despues = etapa(ganadas(ninoSel));
     if(despues > antes) setTimeout(() => avisar(`🌟 ¡La planta creció! Ahora es ${ETAPAS[despues].nombre} ${ETAPAS[despues].ser}`), 1400);
   }
-  guardar(); pintar();
+  pintar();
 }
 
 function canjear(premioId){
   const p = cfg().premios.find(x => x.id===premioId); if(!p || saldo(ninoSel) < p.costo) return;
   confirmar(`¿${nino(ninoSel).nombre} canjea «${p.nombre}» por ⭐ ${p.costo}?`, () => {
-    est.gastadas[ninoSel] = (est.gastadas[ninoSel]||0) + p.costo;
-    est.canjes.push({nino:ninoSel, id:p.id, nombre:p.nombre, icono:p.icono, costo:p.costo, fecha:hoyISO()});
-    guardar(); pintar(); avisar(`🎁 ¡Disfruta: ${p.nombre}!`);
+    hacer({k:"canje", n:ninoSel, p:p.id, d:hoyISO()});
+    pintar(); avisar(`🎁 ¡Disfruta: ${p.nombre}!`);
   });
 }
 
 function mision(acc){
-  const c = cfg();
-  if(acc==="iniciar"){ est.mision = {fin: Date.now() + (c.mision?.minutos||10)*60000, asig: asignar()}; }
-  if(acc==="rotar"){ est.misionRonda = (est.misionRonda||0) + 1; }
-  if(acc==="cancelar"){ est.mision = null; clearInterval(reloj); }
-  if(acc==="terminar"){
-    est.mision.asig.forEach(a => { if(nino(a.nino)) est.bonos[a.nino] = (est.bonos[a.nino]||0) + BONO_MISION; });
-    est.mision = null; est.misionRonda = (est.misionRonda||0) + 1; clearInterval(reloj);
-    avisar(`⚡ ¡Misión cumplida! +${BONO_MISION} ⭐ para cada uno`);
-  }
-  guardar(); pintar();
+  const c = cfg(), m = est.mision?.id;
+  if(acc==="iniciar") hacer({k:"misionInicia", m:"m"+uid(), fin:Date.now() + (c.mision?.minutos||10)*60000, asig:asignar()});
+  if(acc==="rotar") hacer({k:"misionRota"});
+  if(acc==="cancelar"){ hacer({k:"misionCancela", m}); clearInterval(reloj); }
+  if(acc==="terminar"){ hacer({k:"misionTermina", m}); clearInterval(reloj); avisar(`⚡ ¡Misión cumplida! +${BONO_MISION} ⭐ para cada uno`); }
+  pintar();
 }
 
 function descargar(nombre, obj){
@@ -582,9 +647,9 @@ function descargar(nombre, obj){
 function accion(a){
   if(a==="descargar-config") descargar(codigo+".json", cfg());
   if(a==="descargar-todo") descargar(`copia-${codigo}-${hoyISO()}.json`, {codigo, estado:est});
-  if(a==="reiniciar-hoy") confirmar("¿Desmarcar todas las tareas de hoy?", () => { delete est.registro[hoyISO()]; guardar(); pintar(); });
-  if(a==="volver-base") confirmar("¿Descartar los cambios de configuración hechos en este dispositivo? Las estrellas se conservan.", () => { est.config = null; guardar(); pintar(); });
-  if(a==="cerrar"){ papasAbierto = false; tab = "hoy"; pintar(); }
+  if(a==="reiniciar-hoy") confirmar("¿Desmarcar todas las tareas de hoy?", () => { hacer({k:"dia0", d:hoyISO()}); pintar(); });
+  if(a==="volver-base") confirmar("¿Descartar los cambios de configuración hechos en este dispositivo? Las estrellas se conservan.", () => { est.config = null; guardarLocal(); pintar(); });
+  if(a==="cerrar"){ papasAbierto = false; pinActual = null; tab = "hoy"; pintar(); }
 }
 function restaurar(f){
   if(!f) return;
@@ -592,10 +657,10 @@ function restaurar(f){
   r.onload = () => {
     try{
       const d = JSON.parse(r.result);
-      if(d.estado && d.codigo===codigo){ est = Object.assign(estadoNuevo(), d.estado); }
-      else if(d.ninos && d.tareas){ est.config = d; }
+      if(d.estado && d.codigo===codigo){ hacer({k:"restaura", estado:d.estado}); }
+      else if(d.ninos && d.tareas && d.premios){ hacer({k:"config", config:d}); }
       else throw new Error();
-      guardar(); pintar(); avisar("Copia restaurada ✓");
+      pintar(); avisar("Copia restaurada ✓");
     }catch(e){ avisar("Ese archivo no es una copia válida de esta familia."); }
   };
   r.readAsText(f);

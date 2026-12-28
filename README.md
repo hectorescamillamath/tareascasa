@@ -6,15 +6,18 @@ App web familiar de tareas y estrellas para niños: marcan sus tareas de la mañ
 
 Para probarla, usa el código `demo`. El PIN de la zona de papás en la demo es `1234`.
 
-## Agregar una familia
+## Conectar una familia en línea
 
-1. Entra a la app con el código `demo`, abre **Papás** y edita niños, tareas y premios.
-2. Pulsa **Descargar configuración**.
-3. Cambia en el archivo `nombre` y `pinPadres`.
-4. Guárdalo en este repositorio como `familias/<codigo>.json`, con el código en minúsculas y sin espacios ni tildes.
+Los datos de cada familia (nombres, código, PIN y avances) viven en una hoja de Google privada, no en este repositorio.
 
-## Privacidad
+1. Crea una hoja de Google vacía y abre **Extensiones > Apps Script**.
+2. Pega `google/Codigo.gs` y cambia allí `CODIGO_INICIAL`, `PIN_INICIAL` y los niños de `CONFIG_INICIAL`. No subas a este repositorio la copia con tus datos.
+3. Ejecuta la función `instalar` y autoriza.
+4. **Implementar > Nueva implementación > Aplicación web**, ejecutar como «Yo» y acceso «Cualquier usuario».
+5. Copia la dirección que termina en `/exec` en `config.js`.
 
-Este repositorio es público: cualquiera puede leer los archivos de `familias/`, incluido el PIN. Usa apodos en lugar de nombres reales y un PIN que no uses en ningún otro lugar. El código de familia y el PIN evitan cambios accidentales, pero no protegen datos.
+El código y el PIN se cambian en la pestaña «Familias» de la hoja. La pestaña «Historial» muestra lo que va haciendo cada niño.
 
-Los avances (estrellas, tareas marcadas, compras) se guardan solo en el navegador de cada dispositivo. No se sincronizan entre dispositivos.
+Sin conexión la app sigue funcionando y envía los cambios al volver a conectarse.
+
+`nucleo.js` contiene las reglas que comparten la app y Google; si se cambia, hay que copiarlo también en `google/Codigo.gs` y publicar una nueva versión de la implementación.
