@@ -133,6 +133,8 @@
   .tabla .num{width:64px}
   .tabla .ico{width:56px;text-align:center}
   .scroll-x{overflow-x:auto}
+  .scroll-x .tabla [data-campo=nombre],.scroll-x .tabla [data-campo=titulo]{min-width:140px}
+  .scroll-x .tabla select{min-width:92px}
   .marcas{display:flex;gap:4px;flex-wrap:wrap}
   .marcas label{display:flex;align-items:center;gap:3px;font-size:.8rem;white-space:nowrap}
   .nota{background:#fff7d6;border-radius:14px;padding:12px 14px;font-size:.88rem;color:#6b5400}
@@ -199,7 +201,7 @@
      con copia en este navegador para seguir funcionando sin conexión.
    ========================================================= */
 
-const DEMO = {"nombre":"Familia Demo","pinPadres":"1234","ninos":[{"id":"sofi","nombre":"Sofi","avatar":"🦊","color":"#f97316"},{"id":"tomas","nombre":"Tomás","avatar":"🐢","color":"#0ea5e9"}],"tareas":[{"id":"cama","nombre":"Tender la cama","icono":"🛏️","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"dientes-m","nombre":"Cepillarse los dientes","icono":"🪥","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"maleta","nombre":"Alistar la maleta","icono":"🎒","momento":"manana","estrellas":2,"ninos":["sofi"]},{"id":"tareas","nombre":"Hacer las tareas del colegio","icono":"📚","momento":"tarde","estrellas":3,"ninos":["sofi","tomas"]},{"id":"juguetes","nombre":"Recoger los juguetes","icono":"🧸","momento":"tarde","estrellas":2,"ninos":["tomas"]},{"id":"mesa","nombre":"Poner la mesa","icono":"🍽️","momento":"noche","estrellas":2,"ninos":["sofi","tomas"]},{"id":"pijama","nombre":"Ponerse la pijama","icono":"🌙","momento":"noche","estrellas":1,"ninos":["tomas"]},{"id":"dientes-n","nombre":"Cepillarse antes de dormir","icono":"🪥","momento":"noche","estrellas":1,"ninos":["sofi","tomas"]}],"premios":[{"id":"peli","nombre":"Elegir la película del viernes","icono":"🎬","costo":15},{"id":"cena","nombre":"Elegir la cena","icono":"🍕","costo":20},{"id":"juego","nombre":"Noche de juegos de mesa","icono":"🎲","costo":25},{"id":"parque","nombre":"Salida al parque con papá o mamá","icono":"🛝","costo":40}],"mision":{"minutos":10,"trabajos":["Recoger la sala","Llevar ropa al cesto","Limpiar la mesa","Ordenar zapatos"]},"eventos":[{"fecha":"2027-01-15","titulo":"Cumpleaños de la abuela","icono":"🎂"},{"fecha":"2027-01-25","titulo":"Regreso al colegio","icono":"🏫"}],"menu":{"lunes":"Arroz con pollo","martes":"Arepas con queso","miercoles":"Pasta con verduras","jueves":"Sopa de lentejas","viernes":"Pizza casera","sabado":"Hamburguesas","domingo":"Sancocho"}};
+const DEMO = {"nombre":"Familia Demo","pinPadres":"1234","ninos":[{"id":"sofi","nombre":"Sofi","avatar":"🦊","color":"#f97316"},{"id":"tomas","nombre":"Tomás","avatar":"🐢","color":"#0ea5e9"},{"id":"mama","nombre":"Mamá","avatar":"👩","color":"#db2777","rol":"adulto"},{"id":"papa","nombre":"Papá","avatar":"👨","color":"#15803d","rol":"adulto"}],"tareas":[{"id":"cama","nombre":"Tender la cama","icono":"🛏️","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"dientes-m","nombre":"Cepillarse los dientes","icono":"🪥","momento":"manana","estrellas":1,"ninos":["sofi","tomas"]},{"id":"maleta","nombre":"Alistar la maleta","icono":"🎒","momento":"manana","estrellas":2,"ninos":["sofi"]},{"id":"tareas","nombre":"Hacer las tareas del colegio","icono":"📚","momento":"tarde","estrellas":3,"ninos":["sofi","tomas"]},{"id":"juguetes","nombre":"Recoger los juguetes","icono":"🧸","momento":"tarde","estrellas":2,"ninos":["tomas"]},{"id":"mesa","nombre":"Poner la mesa","icono":"🍽️","momento":"noche","estrellas":2,"ninos":["sofi","tomas"]},{"id":"pijama","nombre":"Ponerse la pijama","icono":"🌙","momento":"noche","estrellas":1,"ninos":["tomas"]},{"id":"dientes-n","nombre":"Cepillarse antes de dormir","icono":"🪥","momento":"noche","estrellas":1,"ninos":["sofi","tomas"]},{"id":"basura","nombre":"Sacar la basura","icono":"🗑️","momento":"noche","estrellas":1,"ninos":["mama"]},{"id":"recibos","nombre":"Pagar los recibos","icono":"🧾","momento":"tarde","estrellas":1,"ninos":["mama"]},{"id":"loncheras","nombre":"Preparar las loncheras","icono":"🥪","momento":"manana","estrellas":1,"ninos":["papa"]},{"id":"mercado","nombre":"Hacer el mercado","icono":"🛒","momento":"tarde","estrellas":1,"ninos":["papa"]}],"premios":[{"id":"peli","nombre":"Elegir la película del viernes","icono":"🎬","costo":15},{"id":"cena","nombre":"Elegir la cena","icono":"🍕","costo":20},{"id":"juego","nombre":"Noche de juegos de mesa","icono":"🎲","costo":25},{"id":"parque","nombre":"Salida al parque con papá o mamá","icono":"🛝","costo":40}],"mision":{"minutos":10,"trabajos":["Recoger la sala","Llevar ropa al cesto","Limpiar la mesa","Ordenar zapatos"]},"eventos":[{"fecha":"2027-01-15","titulo":"Cumpleaños de la abuela","icono":"🎂"},{"fecha":"2027-01-25","titulo":"Regreso al colegio","icono":"🏫"}],"menu":{"lunes":"Arroz con pollo","martes":"Arepas con queso","miercoles":"Pasta con verduras","jueves":"Sopa de lentejas","viernes":"Pizza casera","sabado":"Hamburguesas","domingo":"Sancocho"}};
 
 const MOMENTOS = [
   {id:"manana", nombre:"Mañana", icono:"🌅"},
@@ -238,6 +240,7 @@ let est = null;      // estado guardado en el navegador
 let tab = "hoy";
 let ninoSel = null;
 let papasAbierto = false;
+let filtroTareas = ""; // en Papás: integrante cuyas tareas se están editando
 
 /* ---------- Estado y sincronización ---------- */
 const copia = x => JSON.parse(JSON.stringify(x));
@@ -246,7 +249,7 @@ let enLinea = false, servidor = null, cola = [], pinActual = null, borrador = nu
 function cfg(){ return est.config || base; }
 function guardarLocal(){ almacen.guardar("casa:"+codigo, enLinea ? {servidor, cola} : est); }
 function editarConfig(){ borrador = copia(cfg()); return borrador; }
-function guardarConfig(){ hacer({k:"config", config:borrador}); }
+function guardarConfig(){ const ids = l => cfg()[l].map(y => y.id); hacer({k:"config", config:borrador, conoce:{ninos:ids("ninos"), tareas:ids("tareas")}}); }
 function recalcular(){ est = copia(servidor); cola.forEach(op => aplicar(est, op)); }
 
 /* Toda acción pasa por aquí: se ve de inmediato y, en línea, queda en cola hasta que Google la confirme. */
@@ -259,7 +262,12 @@ function hacer(op){
   }
   op = Object.assign(copia(op), {id: uid()+uid()});
   if(CON_PIN.includes(op.k)) op.pin = pinActual;
-  if(op.k==="config") cola = cola.filter((o,i) => i < enVuelo || o.k!=="config");
+  if(op.k==="config") cola = cola.filter((o,i) => {
+    if(i < enVuelo || o.k!=="config") return true;
+    // el cambio nuevo reemplaza al anterior, pero recuerda lo que ese ya había quitado
+    if(op.conoce && o.conoce) ["ninos","tareas"].forEach(l => { op.conoce[l] = [...new Set([...op.conoce[l], ...o.conoce[l]])]; });
+    return false;
+  });
   cola.push(op); aplicar(est, op); guardarLocal(); sincronizar();
 }
 async function llamar(datos){
@@ -298,7 +306,11 @@ window.addEventListener("online", sincronizar);
 function ganadas(ninoId){ return ganadasDe(est, ninoId); }
 function saldo(ninoId){ return saldoDe(est, ninoId); }
 function hechasHoy(ninoId){ return (est.registro[hoyISO()] || {})[ninoId] || {}; }
-function tareasDe(ninoId){ return cfg().tareas.filter(t => !t.ninos || t.ninos.length===0 || t.ninos.includes(ninoId)); }
+function tareasDe(ninoId){ return cfg().tareas.filter(t => esPara(t, nino(ninoId))); }
+/* Una tarea sin integrantes es para todos los niños. */
+function esPara(t, n){ return !!n && (t.ninos && t.ninos.length ? t.ninos.includes(n.id) : !esAdulto(n)); }
+function esAdulto(n){ return !!n && n.rol==="adulto"; }
+function soloNinos(){ return cfg().ninos.filter(n => !esAdulto(n)); }
 function nino(id){ return cfg().ninos.find(n => n.id===id); }
 
 /* ---------- Acceso ---------- */
@@ -320,7 +332,7 @@ async function cargarFamilia(c){
     try{ const r = await fetch("familias/demo.json", {cache:"no-store"}); if(r.ok) datos = await r.json(); }catch(e){ /* abierto como archivo local */ }
     datos = datos || DEMO;
   }
-  codigo = c; enLinea = linea; pinActual = null; papasAbierto = false; clearInterval(sondeo);
+  codigo = c; enLinea = linea; pinActual = null; papasAbierto = false; filtroTareas = ""; clearInterval(sondeo);
   if(enLinea){
     base = null; servidor = remoto.estado; cola = previo.cola || []; recalcular(); guardarLocal();
     sondeo = setInterval(() => { if(!document.hidden) sincronizar(); }, 30000);
@@ -363,13 +375,14 @@ function pintar(){
   $("#fecha-hoy").textContent = new Date().toLocaleDateString("es-CO",{weekday:"long",day:"numeric",month:"long"});
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab===tab));
   if(!nino(ninoSel)) ninoSel = c.ninos[0]?.id || null;
+  if(["mascota","premios"].includes(tab) && esAdulto(nino(ninoSel))) ninoSel = soloNinos()[0]?.id || null;
   const v = {hoy:vistaHoy, mascota:vistaMascota, premios:vistaPremios, mision:vistaMision, casa:vistaCasa, papas:vistaPapas}[tab];
   $("#vista").innerHTML = v();
   enlazar();
 }
 
-function selectorNinos(){
-  return `<div class="selector">${cfg().ninos.map(n =>
+function selectorNinos(lista){
+  return `<div class="selector">${lista.map(n =>
     `<button class="chip ${n.id===ninoSel?"on":""}" style="--c:${esc(n.color)}" data-nino="${esc(n.id)}">${esc(n.avatar)} ${esc(n.nombre)}</button>`).join("")}</div>`;
 }
 
@@ -379,19 +392,19 @@ function vistaHoy(){
     const ts = tareasDe(n.id), h = hechasHoy(n.id), hechas = ts.filter(t => h[t.id]!==undefined).length;
     return `<div class="nino-res" style="background:${esc(n.color)}">
       <div class="av">${esc(n.avatar)}</div>
-      <div><b>${esc(n.nombre)}</b><small>⭐ ${saldo(n.id)} estrellas · ${hechas}/${ts.length} hoy</small></div></div>`;
+      <div><b>${esc(n.nombre)}</b><small>${esAdulto(n) ? "" : `⭐ ${saldo(n.id)} estrellas · `}${hechas}/${ts.length} hoy</small></div></div>`;
   }).join("");
-  if(!ninoSel) return `<div class="ninos-res">${resumen}</div><p class="vacio">Agrega niños en la sección Papás.</p>`;
+  if(!ninoSel) return `<div class="ninos-res">${resumen}</div><p class="vacio">Agrega integrantes en la sección Papás.</p>`;
   const h = hechasHoy(ninoSel);
   const bloques = MOMENTOS.map(m => {
     const ts = tareasDe(ninoSel).filter(t => t.momento===m.id);
     if(!ts.length) return "";
     return `<div class="momento"><h3>${m.icono} ${m.nombre}</h3><div class="tareas">${ts.map(t =>
       `<button class="tarea ${h[t.id]!==undefined?"hecha":""}" data-tarea="${esc(t.id)}" aria-pressed="${h[t.id]!==undefined}">
-        <div class="ic">${esc(t.icono)}</div><div class="nm">${esc(t.nombre)}</div><div class="st">${"⭐".repeat(Math.min(t.estrellas,5))}</div></button>`).join("")}</div></div>`;
+        <div class="ic">${esc(t.icono)}</div><div class="nm">${esc(t.nombre)}</div><div class="st">${esAdulto(nino(ninoSel)) ? "" : "⭐".repeat(Math.min(t.estrellas,5))}</div></button>`).join("")}</div></div>`;
   }).join("");
   return `<div class="ninos-res">${resumen}</div>
-    <h2>¿Quién está marcando?</h2>${selectorNinos()}
+    <h2>¿Quién está marcando?</h2>${selectorNinos(c.ninos)}
     ${bloques || `<p class="vacio">No hay tareas para hoy.</p>`}`;
 }
 
@@ -400,13 +413,13 @@ function etapa(puntos){
   return i;
 }
 function vistaMascota(){
-  if(!ninoSel) return `<p class="vacio">Agrega niños en la sección Papás.</p>`;
+  if(!ninoSel) return `<p class="vacio">Agrega integrantes en la sección Papás.</p>`;
   const n = nino(ninoSel), p = ganadas(ninoSel), i = etapa(p), e = ETAPAS[i], sig = ETAPAS[i+1];
   const pct = sig ? Math.round(100*(p-e.min)/(sig.min-e.min)) : 100;
   const ts = tareasDe(ninoSel), h = hechasHoy(ninoSel), hechas = ts.filter(t => h[t.id]!==undefined).length;
   const r = ts.length ? hechas/ts.length : 0;
   const animo = r===1 ? "¡Está feliz! Hoy cumpliste todo 💖" : r>=.5 ? "Va muy bien, ya casi termina el día 😊" : hechas>0 ? "Está creciendo… ¡sigue así! 🙂" : "Tiene sed: completa una tarea para regarla 💧";
-  return `${selectorNinos()}
+  return `${selectorNinos(soloNinos())}
     <div class="card mascota">
       <div class="ser ${r===1?"feliz":""}">${e.ser}</div>
       <h2 style="margin:6px 0 0">${esc(n.nombre)} cuida su ${e.nombre.toLowerCase()}</h2>
@@ -419,14 +432,14 @@ function vistaMascota(){
 }
 
 function vistaPremios(){
-  if(!ninoSel) return `<p class="vacio">Agrega niños en la sección Papás.</p>`;
+  if(!ninoSel) return `<p class="vacio">Agrega integrantes en la sección Papás.</p>`;
   const s = saldo(ninoSel);
   const lista = cfg().premios.map(p =>
     `<div class="premio"><div class="ic">${esc(p.icono)}</div><b>${esc(p.nombre)}</b><div class="costo">⭐ ${p.costo}</div>
       <button class="btn peq" data-canjear="${esc(p.id)}" ${s<p.costo?"disabled":""}>${s<p.costo?`Faltan ${p.costo-s}`:"Canjear"}</button></div>`).join("");
   const hist = est.canjes.filter(x => x.nino===ninoSel).slice(-8).reverse()
     .map(x => `<li>${esc(x.fecha)} — ${esc(x.icono)} ${esc(x.nombre)} (−${x.costo})</li>`).join("");
-  return `${selectorNinos()}<h2>${esc(nino(ninoSel).avatar)} ${esc(nino(ninoSel).nombre)} tiene ⭐ ${s}</h2>
+  return `${selectorNinos(soloNinos())}<h2>${esc(nino(ninoSel).avatar)} ${esc(nino(ninoSel).nombre)} tiene ⭐ ${s}</h2>
     <div class="premios">${lista || `<p class="vacio">Aún no hay premios.</p>`}</div>
     ${hist ? `<h2>Últimos canjes</h2><div class="card"><ul class="historial">${hist}</ul></div>` : ""}`;
 }
@@ -478,15 +491,14 @@ function vistaCasa(){
   }).join("");
   const hoyDia = DIAS[new Date().getDay()];
   const menu = ORDEN_SEMANA.map(d => `<div class="dia ${d===hoyDia?"hoy":""}"><b>${DIAS_NOMBRE[d]}</b><input data-menu="${d}" value="${esc((c.menu||{})[d]||"")}" placeholder="¿Qué cenamos?"></div>`).join("");
-  const compras = est.compras.map(x => `<div class="compra ${x.ok?"ok":""}"><input type="checkbox" data-compra="${esc(x.id)}" ${x.ok?"checked":""}><span>${esc(x.txt)}</span><button class="x" data-borrar-compra="${esc(x.id)}" aria-label="Quitar">✕</button></div>`).join("");
+  const compras = est.compras.map(x => `<div class="compra ${x.ok?"ok":""}"><input type="checkbox" data-compra="${esc(x.id)}" ${x.ok?"checked":""}><span>${esc(x.txt)}${x.cant ? ` <small>(${esc(x.cant)})</small>` : ""}</span></div>`).join("");
   return `<div class="grid dos">
     <div><h2>📅 Lo que viene</h2><div class="card">${ev || `<p class="vacio">Sin eventos. Agrégalos en Papás.</p>`}</div></div>
     <div><h2>🍲 Menú de la semana</h2><div class="card">${menu}</div></div>
   </div>
   <h2>🛒 Lista de compras</h2>
   <div class="card">${compras || `<p class="vacio">La lista está vacía.</p>`}
-    <form class="fila-add" id="form-compra"><input id="nueva-compra" placeholder="Agregar (ej. leche)"><button class="btn peq" type="submit">Agregar</button></form>
-    ${est.compras.some(x=>x.ok) ? `<button class="btn sec peq" style="margin-top:10px" data-limpiar-compras>Quitar lo comprado</button>` : ""}
+    <button class="btn sec peq" style="margin-top:10px" data-ir-papas>✏️ Editar la lista (papás)</button>
   </div>`;
 }
 
@@ -497,22 +509,32 @@ function vistaPapas(){
       <form id="form-pin"><input class="campo" id="pin" type="password" autocomplete="off" autocapitalize="none" placeholder="PIN" aria-label="PIN"><button class="btn full">Abrir</button></form>
       <div class="error" id="error-pin"></div></div>`;
   const c = cfg();
-  const opNinos = t => c.ninos.map(n => `<label><input type="checkbox" data-t-nino="${esc(t.id)}" value="${esc(n.id)}" ${(!t.ninos||!t.ninos.length||t.ninos.includes(n.id))?"checked":""}>${esc(n.avatar)}</label>`).join("");
+  const opNinos = t => c.ninos.map(n => `<label title="${esc(n.nombre)}"><input type="checkbox" data-t-nino="${esc(t.id)}" value="${esc(n.id)}" aria-label="${esc(n.nombre)}" ${esPara(t,n)?"checked":""}>${esc(n.avatar)}</label>`).join("");
+  const quien = nino(filtroTareas); if(!quien) filtroTareas = "";
   return `
   ${enLinea ? `<div class="nota">Los cambios se guardan en línea y aparecen en todos los dispositivos de la familia. El código y el PIN se cambian en la hoja de Google, pestaña «Familias».</div>` : `<div class="nota">Los cambios se guardan solo en este dispositivo. Para que queden en todos, usa «Descargar configuración» y súbela al repositorio como <code>familias/${esc(codigo)}.json</code>.</div>`}
 
-  <h2>👧 Niños</h2>
-  <div class="card scroll-x"><table class="tabla"><tr><th class="ico">Ícono</th><th>Nombre</th><th>Color</th><th></th></tr>
-    ${c.ninos.map(n => `<tr><td><input class="ico" data-n="${esc(n.id)}" data-campo="avatar" value="${esc(n.avatar)}"></td><td><input data-n="${esc(n.id)}" data-campo="nombre" value="${esc(n.nombre)}"></td><td><input type="color" data-n="${esc(n.id)}" data-campo="color" value="${esc(n.color)}" style="width:48px;padding:2px"></td><td><button class="btn peligro peq" data-quitar-nino="${esc(n.id)}">Quitar</button></td></tr>`).join("")}
-  </table><button class="btn sec peq" style="margin-top:10px" data-agregar="nino">+ Niño</button></div>
+  <h2 id="papas-compras">🛒 Lista de compras</h2>
+  <div class="card"><table class="tabla">${est.compras.length ? `<tr><th>Producto</th><th style="width:30%">Cantidad</th><th></th></tr>` : ""}
+    ${est.compras.map(x => `<tr><td><input data-c="${esc(x.id)}" data-campo="txt" value="${esc(x.txt)}" aria-label="Producto" ${x.ok?'style="text-decoration:line-through"':""}></td><td><input data-c="${esc(x.id)}" data-campo="cant" value="${esc(x.cant||"")}" aria-label="Cantidad"></td><td style="width:44px"><button class="btn peligro peq" data-borrar-compra="${esc(x.id)}" aria-label="Quitar">✕</button></td></tr>`).join("")}
+  </table>
+    <form class="fila-add" id="form-compra"><input id="nueva-compra" placeholder="Producto (ej. leche)" aria-label="Producto nuevo"><input id="nueva-cant" placeholder="Cantidad" aria-label="Cantidad nueva" style="flex:0 1 110px"><button class="btn peq" type="submit">Agregar</button></form>
+    ${est.compras.some(x=>x.ok) ? `<button class="btn sec peq" style="margin-top:10px" data-limpiar-compras>Quitar lo comprado</button>` : ""}
+  </div>
 
-  <h2>✅ Tareas</h2>
+  <h2>👨‍👩‍👧‍👦 Integrantes</h2>
+  <div class="card scroll-x"><table class="tabla"><tr><th class="ico">Ícono</th><th>Nombre</th><th>Rol</th><th>Color</th><th></th></tr>
+    ${c.ninos.map(n => `<tr><td><input class="ico" data-n="${esc(n.id)}" data-campo="avatar" value="${esc(n.avatar)}"></td><td><input data-n="${esc(n.id)}" data-campo="nombre" value="${esc(n.nombre)}"></td><td><select data-n="${esc(n.id)}" data-campo="rol" aria-label="Rol"><option value="nino">Niño/a</option><option value="adulto" ${esAdulto(n)?"selected":""}>Adulto</option></select></td><td><input type="color" data-n="${esc(n.id)}" data-campo="color" value="${esc(n.color)}" style="width:48px;padding:2px"></td><td><button class="btn peligro peq" data-quitar-nino="${esc(n.id)}">Quitar</button></td></tr>`).join("")}
+  </table><button class="btn sec peq" style="margin-top:10px" data-agregar="nino">+ Niño/a</button> <button class="btn sec peq" data-agregar="adulto">+ Adulto</button></div>
+
+  <h2>✅ Tareas por integrante</h2>
+  <div class="selector">${[{id:"",avatar:"👥",nombre:"Todas",color:"#64748b"},...c.ninos].map(n => `<button class="chip ${n.id===filtroTareas?"on":""}" style="--c:${esc(n.color)}" data-filtro="${esc(n.id)}">${esc(n.avatar)} ${esc(n.nombre)}</button>`).join("")}</div>
   <div class="card scroll-x"><table class="tabla"><tr><th class="ico">Ícono</th><th>Tarea</th><th>Momento</th><th class="num">⭐</th><th>Para</th><th></th></tr>
-    ${c.tareas.map(t => `<tr><td><input class="ico" data-t="${esc(t.id)}" data-campo="icono" value="${esc(t.icono)}"></td><td><input data-t="${esc(t.id)}" data-campo="nombre" value="${esc(t.nombre)}"></td>
+    ${c.tareas.filter(t => !quien || esPara(t,quien)).map(t => `<tr><td><input class="ico" data-t="${esc(t.id)}" data-campo="icono" value="${esc(t.icono)}"></td><td><input data-t="${esc(t.id)}" data-campo="nombre" value="${esc(t.nombre)}"></td>
       <td><select data-t="${esc(t.id)}" data-campo="momento">${MOMENTOS.map(m => `<option value="${m.id}" ${t.momento===m.id?"selected":""}>${m.nombre}</option>`).join("")}</select></td>
       <td><input class="num" type="number" min="1" max="10" data-t="${esc(t.id)}" data-campo="estrellas" value="${t.estrellas}"></td>
       <td><div class="marcas">${opNinos(t)}</div></td><td><button class="btn peligro peq" data-quitar-tarea="${esc(t.id)}">✕</button></td></tr>`).join("")}
-  </table><button class="btn sec peq" style="margin-top:10px" data-agregar="tarea">+ Tarea</button></div>
+  </table><button class="btn sec peq" style="margin-top:10px" data-agregar="tarea">+ Tarea ${quien ? `para ${esc(quien.nombre)}` : "para los niños"}</button></div>
 
   <h2>🎁 Premios</h2>
   <div class="card scroll-x"><table class="tabla"><tr><th class="ico">Ícono</th><th>Premio</th><th class="num">Costo</th><th></th></tr>
@@ -532,7 +554,7 @@ function vistaPapas(){
   </div>
 
   <h2>⭐ Ajustes de estrellas</h2>
-  <div class="card">${c.ninos.map(n => `<div class="dia"><b>${esc(n.avatar)} ${esc(n.nombre)}</b><span>⭐ ${saldo(n.id)}</span>
+  <div class="card">${soloNinos().map(n => `<div class="dia"><b>${esc(n.avatar)} ${esc(n.nombre)}</b><span>⭐ ${saldo(n.id)}</span>
       <span style="margin-left:auto;display:flex;gap:6px"><button class="btn sec peq" data-ajuste="${esc(n.id)}" data-v="-1">−1</button><button class="btn sec peq" data-ajuste="${esc(n.id)}" data-v="1">+1</button><button class="btn sec peq" data-ajuste="${esc(n.id)}" data-v="5">+5</button></span></div>`).join("")}</div>
 
   <h2>💾 Copia y reinicio</h2>
@@ -557,10 +579,12 @@ function enlazar(){
 
   // Casa
   v.querySelectorAll("[data-menu]").forEach(i => i.onchange = () => hacer({k:"menu", dia:i.dataset.menu, txt:i.value.trim()}));
-  const fc = $("#form-compra"); if(fc) fc.onsubmit = e => { e.preventDefault(); const t = $("#nueva-compra").value.trim(); if(t){ hacer({k:"compraMas", c:"c"+uid(), txt:t}); pintar(); $("#nueva-compra")?.focus(); } };
+  const fc = $("#form-compra"); if(fc) fc.onsubmit = e => { e.preventDefault(); const t = $("#nueva-compra").value.trim(); if(t){ hacer({k:"compraMas", c:"c"+uid(), txt:t, cant:$("#nueva-cant").value.trim()}); pintar(); $("#nueva-compra")?.focus(); } };
   v.querySelectorAll("[data-compra]").forEach(i => i.onchange = () => { hacer({k:"compraOk", c:i.dataset.compra, v:i.checked}); pintar(); });
   v.querySelectorAll("[data-borrar-compra]").forEach(b => b.onclick = () => { hacer({k:"compraMenos", cs:[b.dataset.borrarCompra]}); pintar(); });
   const lc = v.querySelector("[data-limpiar-compras]"); if(lc) lc.onclick = () => { hacer({k:"compraMenos", cs:est.compras.filter(x => x.ok).map(x => x.id)}); pintar(); };
+
+  const ir = v.querySelector("[data-ir-papas]"); if(ir) ir.onclick = () => { tab = "papas"; pintar(); window.scrollTo({top:0}); };
 
   // Papás
   const fp = $("#form-pin");
@@ -580,19 +604,39 @@ function enlazar(){
   v.querySelectorAll("[data-t]").forEach(i => i.onchange = () => set(editarConfig().tareas, i.dataset.t, i.dataset.campo, i.dataset.campo==="estrellas" ? Math.max(1, +i.value||1) : i.value));
   v.querySelectorAll("[data-p]").forEach(i => i.onchange = () => set(editarConfig().premios, i.dataset.p, i.dataset.campo, i.dataset.campo==="costo" ? Math.max(1, +i.value||1) : i.value));
   v.querySelectorAll("[data-e]").forEach(i => i.onchange = () => { const c = editarConfig(); c.eventos[+i.dataset.e][i.dataset.campo] = i.value; guardarConfig(); });
+  v.querySelectorAll("[data-c]").forEach(i => i.onchange = () => {
+    const x = est.compras.find(y => y.id===i.dataset.c); if(!x) return;
+    const val = i.value.trim(); if(i.dataset.campo==="txt" && !val){ i.value = x.txt; return; }
+    hacer(Object.assign({k:"compraEdita", c:x.id, txt:x.txt, cant:x.cant||""}, {[i.dataset.campo]:val}));
+  });
+  v.querySelectorAll("[data-filtro]").forEach(b => b.onclick = () => { filtroTareas = b.dataset.filtro; pintar(); });
   v.querySelectorAll("[data-t-nino]").forEach(i => i.onchange = () => {
     const c = editarConfig(), t = c.tareas.find(x => x.id===i.dataset.tNino); if(!t) return;
-    t.ninos = [...v.querySelectorAll(`[data-t-nino="${CSS.escape(t.id)}"]:checked`)].map(x => x.value); guardarConfig();
+    const marcados = [...v.querySelectorAll(`[data-t-nino="${CSS.escape(t.id)}"]:checked`)].map(x => x.value);
+    if(!marcados.length){ i.checked = true; avisar("La tarea debe quedar para alguien."); return; }
+    t.ninos = marcados; guardarConfig(); pintar();
   });
-  v.querySelectorAll("[data-quitar-nino]").forEach(b => b.onclick = () => confirmar("¿Quitar a este niño? Sus estrellas se conservan si lo vuelves a agregar con el mismo nombre interno.", () => { const c = editarConfig(); c.ninos = c.ninos.filter(n => n.id!==b.dataset.quitarNino); guardarConfig(); pintar(); }));
-  v.querySelectorAll("[data-quitar-tarea]").forEach(b => b.onclick = () => { const c = editarConfig(); c.tareas = c.tareas.filter(t => t.id!==b.dataset.quitarTarea); guardarConfig(); pintar(); });
+  v.querySelectorAll("[data-quitar-nino]").forEach(b => b.onclick = () => confirmar("¿Quitar a este integrante? También se quitan las tareas que son solo suyas.", () => {
+    const c = editarConfig(), id = b.dataset.quitarNino; c.ninos = c.ninos.filter(n => n.id!==id);
+    c.tareas = c.tareas.filter(t => !(t.ninos && t.ninos.length===1 && t.ninos[0]===id));
+    c.tareas.forEach(t => { if(t.ninos) t.ninos = t.ninos.filter(y => y!==id); });
+    guardarConfig(); pintar();
+  }));
+  v.querySelectorAll("[data-quitar-tarea]").forEach(b => b.onclick = () => { 
+    const c = editarConfig(), id = b.dataset.quitarTarea, t = c.tareas.find(y => y.id===id); if(!t) return;
+    const otros = c.ninos.filter(n => n.id!==filtroTareas && esPara(t,n)).map(n => n.id);
+    if(filtroTareas && otros.length) t.ninos = otros; // desde la lista de una persona, solo se le quita a ella
+    else c.tareas = c.tareas.filter(y => y.id!==id);
+    guardarConfig(); pintar();
+  });
   v.querySelectorAll("[data-quitar-premio]").forEach(b => b.onclick = () => { const c = editarConfig(); c.premios = c.premios.filter(p => p.id!==b.dataset.quitarPremio); guardarConfig(); pintar(); });
   v.querySelectorAll("[data-quitar-evento]").forEach(b => b.onclick = () => { const c = editarConfig(); c.eventos.splice(+b.dataset.quitarEvento,1); guardarConfig(); pintar(); });
   v.querySelectorAll("[data-agregar]").forEach(b => b.onclick = () => {
     const c = editarConfig(), k = b.dataset.agregar;
     const colores = ["#f97316","#0ea5e9","#22c55e","#e11d48","#a855f7","#eab308"];
     if(k==="nino") c.ninos.push({id:"n"+uid(), nombre:"Nuevo", avatar:"🐣", color:colores[c.ninos.length % colores.length]});
-    if(k==="tarea") c.tareas.push({id:"t"+uid(), nombre:"Nueva tarea", icono:"⭐", momento:"tarde", estrellas:1, ninos:[]});
+    if(k==="adulto") c.ninos.push({id:"n"+uid(), nombre:"Nuevo", avatar:"🧑", color:colores[c.ninos.length % colores.length], rol:"adulto"});
+    if(k==="tarea") c.tareas.push({id:"t"+uid(), nombre:"Nueva tarea", icono:"⭐", momento:"tarde", estrellas:1, ninos:filtroTareas ? [filtroTareas] : []});
     if(k==="premio") c.premios.push({id:"p"+uid(), nombre:"Nuevo premio", icono:"🎁", costo:10});
     if(k==="evento"){ c.eventos = c.eventos||[]; c.eventos.push({fecha:hoyISO(), titulo:"Nuevo evento", icono:"📌"}); }
     guardarConfig(); pintar();
@@ -609,7 +653,10 @@ function marcar(tareaId, ev){
   const d = hoyISO(), hecha = hechasHoy(ninoSel)[tareaId]!==undefined;
   const antes = etapa(ganadas(ninoSel));
   hacer({k:"marca", d, n:ninoSel, t:tareaId, v:!hecha});
-  if(!hecha){
+  if(!hecha && esAdulto(nino(ninoSel))){
+    const r = hechasHoy(ninoSel);
+    avisar(tareasDe(ninoSel).every(x => r[x.id]!==undefined) ? `🎉 ¡${nino(ninoSel).nombre} completó todo hoy!` : `✓ ¡Listo, ${nino(ninoSel).nombre}!`);
+  } else if(!hecha){
     const r = hechasHoy(ninoSel);
     estrellaVuela(ev);
     const ts = tareasDe(ninoSel);

@@ -32,7 +32,8 @@ function aplicar(e, op) {
       return;
     }
     case 'bono': if (hayNino(op.n)) e.bonos[op.n] = (e.bonos[op.n] || 0) + (Number(op.v) || 0); return;
-    case 'compraMas': if (idOk(op.c) && e.compras.length < 200) e.compras.push({ id: op.c, txt: String(op.txt).slice(0, 120), ok: false }); return;
+    case 'compraMas': if (idOk(op.c) && e.compras.length < 200) e.compras.push({ id: op.c, txt: String(op.txt).slice(0, 120), cant: String(op.cant || '').slice(0, 40), ok: false }); return;
+    case 'compraEdita': { const x = e.compras.find(y => y.id === op.c); if (x && op.txt) { x.txt = String(op.txt).slice(0, 120); x.cant = String(op.cant || '').slice(0, 40); } return; }
     case 'compraOk': { const x = e.compras.find(y => y.id === op.c); if (x) x.ok = !!op.v; return; }
     case 'compraMenos': e.compras = e.compras.filter(x => !op.cs.includes(x.id)); return;
     case 'menu': c.menu = c.menu || {}; if (idOk(op.dia)) c.menu[op.dia] = String(op.txt).slice(0, 120); return;
@@ -40,12 +41,20 @@ function aplicar(e, op) {
     case 'misionCancela': if (e.mision && e.mision.id === op.m) e.mision = null; return;
     case 'misionTermina':
       if (!e.mision || e.mision.id !== op.m) return;
-      c.ninos.forEach(n => { e.bonos[n.id] = (e.bonos[n.id] || 0) + BONO_MISION; });
+      c.ninos.forEach(n => { if (n.rol !== 'adulto') e.bonos[n.id] = (e.bonos[n.id] || 0) + BONO_MISION; });
       e.mision = null; e.misionRonda = (e.misionRonda || 0) + 1; return;
     case 'misionRota': e.misionRonda = (e.misionRonda || 0) + 1; return;
-    case 'config': if (op.config && Array.isArray(op.config.ninos) && Array.isArray(op.config.tareas) && Array.isArray(op.config.premios)) e.config = op.config; return;
+    case 'config': {
+      const x = op.config;
+      if (!x || !Array.isArray(x.ninos) || !Array.isArray(x.tareas) || !Array.isArray(x.premios)) return;
+      // Conserva lo que se agregó en otro lado (la hoja u otro celular) y este dispositivo aún no conocía.
+      if (c && op.conoce) ['ninos', 'tareas'].forEach(l => (c[l] || []).forEach(y => {
+        if (!(op.conoce[l] || []).includes(y.id) && !x[l].some(z => z.id === y.id)) x[l].push(y);
+      }));
+      e.config = x; return;
+    }
     case 'dia0': delete e.registro[op.d]; return;
     case 'restaura': { const cfg = e.config; Object.assign(e, estadoNuevo(), op.estado); e.config = e.config || cfg; return; }
   }
 }
-const CON_PIN = ['bono', 'config', 'dia0', 'restaura'];
+const CON_PIN = ['bono', 'config', 'dia0', 'restaura', 'compraMas', 'compraEdita', 'compraMenos'];

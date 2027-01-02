@@ -2,32 +2,206 @@
   "nombre": "Familia Demo",
   "pinPadres": "1234",
   "ninos": [
-    { "id": "sofi", "nombre": "Sofi", "avatar": "🦊", "color": "#f97316" },
-    { "id": "tomas", "nombre": "Tomás", "avatar": "🐢", "color": "#0ea5e9" }
+    {
+      "id": "sofi",
+      "nombre": "Sofi",
+      "avatar": "🦊",
+      "color": "#f97316"
+    },
+    {
+      "id": "tomas",
+      "nombre": "Tomás",
+      "avatar": "🐢",
+      "color": "#0ea5e9"
+    },
+    {
+      "id": "mama",
+      "nombre": "Mamá",
+      "avatar": "👩",
+      "color": "#db2777",
+      "rol": "adulto"
+    },
+    {
+      "id": "papa",
+      "nombre": "Papá",
+      "avatar": "👨",
+      "color": "#15803d",
+      "rol": "adulto"
+    }
   ],
   "tareas": [
-    { "id": "cama", "nombre": "Tender la cama", "icono": "🛏️", "momento": "manana", "estrellas": 1, "ninos": ["sofi", "tomas"] },
-    { "id": "dientes-m", "nombre": "Cepillarse los dientes", "icono": "🪥", "momento": "manana", "estrellas": 1, "ninos": ["sofi", "tomas"] },
-    { "id": "maleta", "nombre": "Alistar la maleta", "icono": "🎒", "momento": "manana", "estrellas": 2, "ninos": ["sofi"] },
-    { "id": "tareas", "nombre": "Hacer las tareas del colegio", "icono": "📚", "momento": "tarde", "estrellas": 3, "ninos": ["sofi", "tomas"] },
-    { "id": "juguetes", "nombre": "Recoger los juguetes", "icono": "🧸", "momento": "tarde", "estrellas": 2, "ninos": ["tomas"] },
-    { "id": "mesa", "nombre": "Poner la mesa", "icono": "🍽️", "momento": "noche", "estrellas": 2, "ninos": ["sofi", "tomas"] },
-    { "id": "pijama", "nombre": "Ponerse la pijama", "icono": "🌙", "momento": "noche", "estrellas": 1, "ninos": ["tomas"] },
-    { "id": "dientes-n", "nombre": "Cepillarse antes de dormir", "icono": "🪥", "momento": "noche", "estrellas": 1, "ninos": ["sofi", "tomas"] }
+    {
+      "id": "cama",
+      "nombre": "Tender la cama",
+      "icono": "🛏️",
+      "momento": "manana",
+      "estrellas": 1,
+      "ninos": [
+        "sofi",
+        "tomas"
+      ]
+    },
+    {
+      "id": "dientes-m",
+      "nombre": "Cepillarse los dientes",
+      "icono": "🪥",
+      "momento": "manana",
+      "estrellas": 1,
+      "ninos": [
+        "sofi",
+        "tomas"
+      ]
+    },
+    {
+      "id": "maleta",
+      "nombre": "Alistar la maleta",
+      "icono": "🎒",
+      "momento": "manana",
+      "estrellas": 2,
+      "ninos": [
+        "sofi"
+      ]
+    },
+    {
+      "id": "tareas",
+      "nombre": "Hacer las tareas del colegio",
+      "icono": "📚",
+      "momento": "tarde",
+      "estrellas": 3,
+      "ninos": [
+        "sofi",
+        "tomas"
+      ]
+    },
+    {
+      "id": "juguetes",
+      "nombre": "Recoger los juguetes",
+      "icono": "🧸",
+      "momento": "tarde",
+      "estrellas": 2,
+      "ninos": [
+        "tomas"
+      ]
+    },
+    {
+      "id": "mesa",
+      "nombre": "Poner la mesa",
+      "icono": "🍽️",
+      "momento": "noche",
+      "estrellas": 2,
+      "ninos": [
+        "sofi",
+        "tomas"
+      ]
+    },
+    {
+      "id": "pijama",
+      "nombre": "Ponerse la pijama",
+      "icono": "🌙",
+      "momento": "noche",
+      "estrellas": 1,
+      "ninos": [
+        "tomas"
+      ]
+    },
+    {
+      "id": "dientes-n",
+      "nombre": "Cepillarse antes de dormir",
+      "icono": "🪥",
+      "momento": "noche",
+      "estrellas": 1,
+      "ninos": [
+        "sofi",
+        "tomas"
+      ]
+    },
+    {
+      "id": "basura",
+      "nombre": "Sacar la basura",
+      "icono": "🗑️",
+      "momento": "noche",
+      "estrellas": 1,
+      "ninos": [
+        "mama"
+      ]
+    },
+    {
+      "id": "recibos",
+      "nombre": "Pagar los recibos",
+      "icono": "🧾",
+      "momento": "tarde",
+      "estrellas": 1,
+      "ninos": [
+        "mama"
+      ]
+    },
+    {
+      "id": "loncheras",
+      "nombre": "Preparar las loncheras",
+      "icono": "🥪",
+      "momento": "manana",
+      "estrellas": 1,
+      "ninos": [
+        "papa"
+      ]
+    },
+    {
+      "id": "mercado",
+      "nombre": "Hacer el mercado",
+      "icono": "🛒",
+      "momento": "tarde",
+      "estrellas": 1,
+      "ninos": [
+        "papa"
+      ]
+    }
   ],
   "premios": [
-    { "id": "peli", "nombre": "Elegir la película del viernes", "icono": "🎬", "costo": 15 },
-    { "id": "cena", "nombre": "Elegir la cena", "icono": "🍕", "costo": 20 },
-    { "id": "juego", "nombre": "Noche de juegos de mesa", "icono": "🎲", "costo": 25 },
-    { "id": "parque", "nombre": "Salida al parque con papá o mamá", "icono": "🛝", "costo": 40 }
+    {
+      "id": "peli",
+      "nombre": "Elegir la película del viernes",
+      "icono": "🎬",
+      "costo": 15
+    },
+    {
+      "id": "cena",
+      "nombre": "Elegir la cena",
+      "icono": "🍕",
+      "costo": 20
+    },
+    {
+      "id": "juego",
+      "nombre": "Noche de juegos de mesa",
+      "icono": "🎲",
+      "costo": 25
+    },
+    {
+      "id": "parque",
+      "nombre": "Salida al parque con papá o mamá",
+      "icono": "🛝",
+      "costo": 40
+    }
   ],
   "mision": {
     "minutos": 10,
-    "trabajos": ["Recoger la sala", "Llevar ropa al cesto", "Limpiar la mesa", "Ordenar zapatos"]
+    "trabajos": [
+      "Recoger la sala",
+      "Llevar ropa al cesto",
+      "Limpiar la mesa",
+      "Ordenar zapatos"
+    ]
   },
   "eventos": [
-    { "fecha": "2027-01-15", "titulo": "Cumpleaños de la abuela", "icono": "🎂" },
-    { "fecha": "2027-01-25", "titulo": "Regreso al colegio", "icono": "🏫" }
+    {
+      "fecha": "2027-01-15",
+      "titulo": "Cumpleaños de la abuela",
+      "icono": "🎂"
+    },
+    {
+      "fecha": "2027-01-25",
+      "titulo": "Regreso al colegio",
+      "icono": "🏫"
+    }
   ],
   "menu": {
     "lunes": "Arroz con pollo",
